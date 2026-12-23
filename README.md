@@ -34,3 +34,7 @@ bb lint
 ```
 
 Decisions are in [`docs/decisions.md`](docs/decisions.md).
+
+## License
+
+MIT
