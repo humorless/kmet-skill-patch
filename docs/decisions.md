@@ -29,3 +29,9 @@ Reason: Deleting them on exit could take a file from another kmet that runs in t
 Before: The manifest declared `:loader [:sci :jolt]`, but only Babashka was ever tested.
 Decision: Declare `[:sci]` and say in the README that Jolt is not supported.
 Reason: A manifest should not claim what no test shows. Jolt can still load the extension through its SCI fallback, so the README has to say it.
+
+## 2026-12-24 — Ship the policy-mechanism set, unchanged
+
+Before: The repository had no examples; skill-patch has two sets, `basics` and `policy-mechanism`.
+Decision: Copy `policy-mechanism` byte for byte, the `subagent-driven-development` patch included. Leave `basics` out.
+Reason: Identical files are easy to compare and keep in step with skill-patch. `basics` patches `/code-review` and `/init`, which are Claude Code's own skills.
