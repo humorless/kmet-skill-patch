@@ -4,6 +4,15 @@ Change what someone else's skill says in [kmet](https://github.com/kmetia/kmet-a
 
 This is the kmet version of [skill-patch](https://github.com/humorless/skill-patch) for Claude Code. Patch files have the same format in both. It is young: expect rough edges.
 
+```mermaid
+flowchart LR
+    S["Installed skill<br/>(never edited)"] --> C{{"Before each run"}}
+    P["Your patch<br/>skill-patches/…/name.md"] --> C
+    C --> K["Patched copy<br/>skill-patch-copies/"]
+    K --> A["Agent reads<br/>the patched text"]
+    U["Skill upgrade"] -.->|replaces| S
+```
+
 ## Example
 
 [Superpowers](https://github.com/obra/superpowers) tells the agent to carry out a plan without asking you, and names four things it must stop for. To add a fifth, save this as `~/.kmet/agent/skill-patches/superpowers/executing-plans.md`:
