@@ -13,6 +13,7 @@
     (str "No patch applies. Looked in:\n" (str/join "\n" (skills/patch-dirs)))))
 
 (defn- init [api]
+  (skills/prune-copies!)
   ;; before /skill:name expands
   (ext/on-input api (fn [_] (skills/sync!) nil))
   ;; before the model can read a skill

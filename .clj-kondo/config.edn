@@ -1,1 +1,2 @@
-{:lint-as {kmet.srce.core/defplugin clojure.core/def}}
+{:lint-as {kmet.srce.core/defplugin clojure.core/def
+           babashka.fs/with-temp-dir clojure.core/fn}}

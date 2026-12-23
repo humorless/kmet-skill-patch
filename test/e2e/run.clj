@@ -88,9 +88,19 @@
   (check-steeps (str label ": the model reads it") (ask! "READ-SKILL" "tool") minutes)
   (check-steeps (str label ": /skill:tea-guide") (ask! "/skill:tea-guide hi" "user") minutes))
 
+(defn unused-copy!
+  "A copy that some project last used a month ago."
+  [agent]
+  (let [path (fs/path agent "skill-patch-copies" "-old-project" "tea-pack" "tea-guide" "SKILL.md")]
+    (fs/create-dirs (fs/parent path))
+    (spit (str path) "old")
+    (fs/set-last-modified-time path (- (System/currentTimeMillis) (* 30 24 60 60 1000)))
+    path))
+
 (defn tui [kmet port label settings]
   (println label)
-  (let [{:keys [agent project patch] :as env} (setup! port settings)]
+  (let [{:keys [agent project patch] :as env} (setup! port settings)
+        unused (unused-copy! agent)]
     (patch! env 7)
     (tmux "kill-server")
     (tmux "new-session" "-d" "-s" "e2e" "-x" "120" "-y" "50" "-c" project
@@ -99,6 +109,7 @@
       (wait-for "the TUI" #(str/includes? (screen) "tea-guide"))
       (Thread/sleep 1500)
       (check-both "at startup" 7)
+      (check "at startup: an unused copy is gone" (not (fs/exists? unused)))
       (when-not (:eval-only settings)
         (check-steeps "at startup: the model cats it" (ask! "CAT-SKILL" "tool") 7))
       (send! "/reload")

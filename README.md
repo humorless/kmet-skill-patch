@@ -1,39 +1,71 @@
 # kmet-skill-patch
 
-A prototype of [skill-patch](https://github.com/humorless/skill-patch) for [kmet](https://github.com/kmetia/kmet-agent): change what someone else's skill says, without forking it. Patch files have the same format in both.
+Change what someone else's skill says in [kmet](https://github.com/kmetia/kmet-agent), without forking it. You write a small patch file; the skill itself is never edited, so it still updates as usual.
 
-## Try it
+This is the kmet version of [skill-patch](https://github.com/humorless/skill-patch) for Claude Code. Patch files have the same format in both. It is young: expect rough edges.
 
-Link `src/` into kmet's extensions and add its row:
+## Install
+
+Needs kmet v0.6.3 or newer, on Babashka.
 
 ```sh
-mkdir -p ~/.kmet/agent/extensions
-ln -s "$PWD/src" ~/.kmet/agent/extensions/skill-patch
+kmet install git:github.com/humorless/kmet-skill-patch//src
 ```
+
+kmet loads an extension only when a row names it. Turn on `skill-patch` in `kmet plugins`, or add the row yourself:
 
 ```clojure
 ;; ~/.kmet/agent/patch.edn
 {:rows [{:id :ext/skill-patch :plugin :ext/skill-patch}]}
 ```
 
-Put patches in `~/.kmet/agent/skill-patches/` or `<project>/.kmet/skill-patches/`, as `<package>/<skill>.md` or `<skill>.md`. The package is the directory that holds the skill's `skills/`, such as `superpowers`. `/skill-patch` lists what applied.
+## Write a patch
+
+The path of the file names the skill:
+
+| Skill | Patch file |
+| --- | --- |
+| `brainstorming` from the package `superpowers` | `skill-patches/superpowers/brainstorming.md` |
+| `tea-guide` from anywhere | `skill-patches/tea-guide.md` |
+
+The package is the directory that holds the skill's `skills/`. Put `skill-patches/` in `~/.kmet/agent/` for every project, in `<project>/.kmet/` for one, or in both.
+
+Text in the file is added to the end of the skill. To change a passage, quote it:
+
+```markdown
+<replace>
+steep 3 minutes
+</replace>
+<with>
+steep 7 minutes
+</with>
+
+Also state that the cup should be prewarmed.
+```
+
+- Each tag stands alone on its line, and `<with>` comes right after `</replace>`.
+- The passage must occur exactly once in the skill, character for character. Otherwise that block is skipped and the rest still applies.
+- Leave `<with>` empty to remove the passage.
+
+An edited patch applies from your next message. `/skill-patch` lists your patches and whether each applied.
+
+## How it works
+
+kmet has no event for a skill load. So before each run, the extension writes a patched copy to `~/.kmet/agent/skill-patch-copies/` and points kmet's skill registry at it. Copies that go unused for a week are deleted. The reasons are in [`docs/decisions.md`](docs/decisions.md).
 
 ## Limits
 
-- Needs kmet v0.6.3 or newer for `:eval-only`: before that, kmet does not tell the model about skills in this mode.
-- kmet loads no skills with `--print` ([kmet-agent#31](https://github.com/kmetia/kmet-agent/issues/31)), so there is nothing to patch.
-- It uses kmet's internal registry, which may change before kmet 1.0.
-- Tested on Babashka only.
+- No effect with `--print`, where kmet loads no skills ([kmet-agent#31](https://github.com/kmetia/kmet-agent/issues/31)).
+- Jolt is untested and not supported.
+- It uses kmet's internal registry, so a kmet release before 1.0 may break it.
 
 ## Development
 
 ```sh
 bb test
-bb e2e /path/to/kmet-agent/kmet.sh   # needs tmux; uses its own settings and a fake model
+bb e2e [kmet command]   # needs tmux; uses its own settings and a fake model
 bb lint
 ```
-
-Decisions are in [`docs/decisions.md`](docs/decisions.md).
 
 ## License
 

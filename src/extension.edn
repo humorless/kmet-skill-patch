@@ -1,1 +1,1 @@
-{:name "skill-patch", :plugin kmet-skill-patch.core/plugin, :loader [:sci :jolt]}
+{:name "skill-patch", :plugin kmet-skill-patch.core/plugin, :loader [:sci]}

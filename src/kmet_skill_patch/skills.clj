@@ -8,6 +8,7 @@
    after extensions load, so `sync!` runs before each use rather than once."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
+            [kmet-skill-patch.copies :as copies]
             [kmet-skill-patch.patch :as patch]
             [kmet.app.config :as cfg]
             [kmet.app.registry :as registry]
@@ -65,17 +66,15 @@
                                :status (cond error :invalid detail :incomplete :else :applied)
                                :detail detail}))))
 
+(defn- copies-dir []
+  (fs/path (cfg/get-agent-dir) "skill-patch-copies"))
+
 (defn- copy-path
   "Where SKILL's patched copy goes. Per project, because its patches are."
   [skill]
-  (str (fs/path (cfg/get-agent-dir) "skill-patch-copies"
+  (str (fs/path (copies-dir)
                 (str/replace (str (fs/cwd)) #"[^A-Za-z0-9.]+" "-")
                 (or (package-of skill) "_") (:name skill) "SKILL.md")))
-
-(defn- write-copy! [path text]
-  (when-not (and (fs/regular-file? path) (= text (slurp path)))
-    (fs/create-dirs (fs/parent path))
-    (spit path text)))
 
 (defn- with-directory-note
   "RAW with its original directory named: the model reads it from another one."
@@ -94,7 +93,7 @@
   (let [source (if-let [path (:file-path original)] (slurp path) (:raw original))
         {:keys [text results]} (reduce apply-file {:text source :results []} files)
         copy (copy-path original)]
-    (write-copy! copy (with-directory-note text original))
+    (copies/write! copy (with-directory-note text original))
     (assoc original
            :raw text
            :body (:body (yaml/parse-frontmatter text))
@@ -131,6 +130,16 @@
         (::original current)
         (do (swap-skill! handle original owner original-owner)
             (fs/delete-if-exists (:location current)))))))
+
+(def ^:private unused-copy-ms (* 7 24 60 60 1000))
+
+(defn prune-copies!
+  "Delete the copies no kmet has used for a week. Not on exit: another kmet in
+   the same project may be reading them."
+  []
+  (try (copies/prune! (copies-dir) unused-copy-ms)
+       ;; another kmet may be pruning too, and leftovers are harmless
+       (catch java.io.IOException _ nil)))
 
 (defn restore!
   "Put every original back."

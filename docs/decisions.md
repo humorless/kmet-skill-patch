@@ -17,3 +17,15 @@ Reason: kmet has no skill load event. By its source, replacing once when the ext
 Before: The first version served the copy from memory, under a location that was no file, as kmet does for skills that extensions ship.
 Decision: Write the copy to `<agent dir>/skill-patch-copies/` and point the location there.
 Reason: kmet's `eval` does not pass its thread the resolver for such skills, so with `:eval-only` the model got "File not found" (`bb e2e`, kmet 94943ffb). A file works with every reader, `cat` included.
+
+## 2026-12-24 — Delete copies a week after their last use
+
+Before: Copies stayed forever, one set per project.
+Decision: Each sync marks its copies as used, by their modification time. Loading the extension deletes those unused for 7 days.
+Reason: Deleting them on exit could take a file from another kmet that runs in the same project.
+
+## 2026-12-24 — No Jolt support for now
+
+Before: The manifest declared `:loader [:sci :jolt]`, but only Babashka was ever tested.
+Decision: Declare `[:sci]` and say in the README that Jolt is not supported.
+Reason: A manifest should not claim what no test shows. Jolt can still load the extension through its SCI fallback, so the README has to say it.
