@@ -1,6 +1,6 @@
 (ns kmet-skill-patch.patch-test
   (:require [clojure.test :refer [are deftest is testing]]
-            [kmet-skill-patch.patch :refer [apply-patch parse-patch]]))
+            [kmet-skill-patch.patch :refer [apply-patch parse-patch plain-segment?]]))
 
 (defn- block [from to]
   (str "<replace>\n" from "\n</replace>\n<with>\n" to "\n</with>"))
@@ -23,6 +23,10 @@
     "line 4: <with> is not closed" "<replace>\na\n</replace>\n<with>\nb"
     "line 1: unexpected </with>" "</with>"
     "line 1: <replace> must stand alone on its line" "<replace>a</replace>"))
+
+(deftest names-that-are-paths
+  (are [s] (plain-segment? s) "tea-guide" "tea.pack" "a..b")
+  (are [s] (not (plain-segment? s)) nil "" "." ".." "../x" "/x" "a/b" "a\\b" "C:x"))
 
 (deftest applies
   (testing "a single match is replaced literally, and the addition follows"

@@ -10,6 +10,14 @@
 (defn- normalize [text]
   (str/replace (if (str/starts-with? text bom) (subs text 1) text) "\r\n" "\n"))
 
+(defn plain-segment?
+  "Whether S can be one step of a path, and nothing more. A skill's name comes
+   from its author, and kmet only warns about a bad one."
+  [s]
+  (boolean (and (string? s)
+                (not (contains? #{"" "." ".."} s))
+                (not (re-find #"[/\\:]" s)))))
+
 (defn- step
   "One LINE, numbered AT, over the parser state."
   [{:keys [state opened-at from to] :as acc} [at line]]

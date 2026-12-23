@@ -37,9 +37,14 @@
                (take-while some?)
                (some #(when (= "skills" (fs/file-name %)) (fs/file-name (fs/parent %)))))))
 
-(defn- patch-files [{:keys [name] :as skill}]
+(defn- patch-files
+  "SKILL's patch files. None when its name or package is no plain path segment,
+   so `copy-path` never builds a path from one."
+  [{:keys [name] :as skill}]
   (let [package (package-of skill)]
-    (for [dir (patch-dirs)
+    (for [dir (when (and (patch/plain-segment? name)
+                         (or (nil? package) (patch/plain-segment? package)))
+                (patch-dirs))
           path [(when package (fs/path dir package (str name ".md")))
                 (fs/path dir (str name ".md"))]
           :when (and path (fs/regular-file? path))]
