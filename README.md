@@ -1,8 +1,8 @@
 # kmet-skill-patch
 
-Change what someone else's skill says in [kmet](https://github.com/kmetia/kmet-agent), without forking it. You write a small patch file; the skill itself is never edited, so it still updates as usual.
+Change what someone else's skill says in [kmet](https://github.com/kmetia/kmet-agent), without forking it. You write a small Markdown patch, and the agent reads the skill with your patch applied. The installed skill is never edited, so you can upgrade it without merging anything.
 
-This is the kmet version of [skill-patch](https://github.com/humorless/skill-patch) for Claude Code. Patch files have the same format in both. It is young: expect rough edges.
+It works however the skill is loaded: when the model reads it, or when you type `/skill:name`.
 
 ```mermaid
 flowchart LR
@@ -12,6 +12,8 @@ flowchart LR
     K --> A["Agent reads<br/>the patched text"]
     U["Skill upgrade"] -.->|replaces| S
 ```
+
+This is the kmet version of [skill-patch](https://github.com/humorless/skill-patch) for Claude Code, which explains [why you would patch a skill](https://github.com/humorless/skill-patch#rationale) rather than fork it. Patch files have the same format in both, but [some things differ](#differences-from-the-claude-code-version). This one is young: expect rough edges.
 
 ## Example
 
@@ -37,18 +39,25 @@ The next time the agent loads `executing-plans`, it reads your version. The [`po
 
 ## Install
 
-Needs kmet v0.6.4 or newer, on Babashka. v0.6.4 is the version it was tested with.
+Needs kmet v0.6.4 or newer, on Babashka. v0.6.4 is the version it was tested with. The first line of kmet's screen names the runtime: `kmet (babashka)`.
 
-```sh
-kmet install git:github.com/humorless/kmet-skill-patch//src
-```
+1. Install the package:
 
-kmet loads an extension only when a row names it. Turn on `skill-patch` in `kmet plugins`, or add the row yourself:
+   ```sh
+   kmet install git:github.com/humorless/kmet-skill-patch//src
+   ```
 
-```clojure
-;; ~/.kmet/agent/patch.edn
-{:rows [{:id :ext/skill-patch :plugin :ext/skill-patch}]}
-```
+2. Turn it on, as kmet does not load an extension just because it is installed. Select `skill-patch` in `kmet plugins`, or add its row to `~/.kmet/agent/patch.edn`:
+
+   ```clojure
+   {:rows [{:id :ext/skill-patch :plugin :ext/skill-patch}]}
+   ```
+
+   If the file already has `:rows`, add the inner map to them.
+
+3. Start kmet again and type `/skill-patch`. Without any patches yet, it answers `No patch applies` and lists the directories it looked in.
+
+To remove it, take the row out again and run `kmet remove git:github.com/humorless/kmet-skill-patch//src`. Your patches stay where they are.
 
 ## Write a patch
 
@@ -57,11 +66,28 @@ The path of the file names the skill:
 | Skill | Patch file |
 | --- | --- |
 | `brainstorming` from the package `superpowers` | `skill-patches/superpowers/brainstorming.md` |
-| `tea-guide` from anywhere | `skill-patches/tea-guide.md` |
+| `tea-guide`, wherever it comes from | `skill-patches/tea-guide.md` |
 
-The package is the directory that holds the skill's `skills/`. Put `skill-patches/` in `~/.kmet/agent/` for every project, in `<project>/.kmet/` for one, or in both.
+The package is the name of the directory that holds the skill's `skills/` directory. For a package from GitHub, that is the name of the repository.
 
-Text in the file is added to the end of the skill. To change a passage, quote it:
+Put `skill-patches/` in one of these places, or both:
+
+| Place | Applies to |
+| --- | --- |
+| `~/.kmet/agent/skill-patches/` | every project |
+| `<project>/.kmet/skill-patches/` | that project |
+
+`<project>` is the directory you started kmet in, not the root of the repository around it. When several files name the same skill, all of them apply: yours first, then the project's.
+
+### Add text
+
+Whatever you write is added to the end of the skill:
+
+```markdown
+Also state that the cup should be prewarmed.
+```
+
+### Replace or remove a passage
 
 ```markdown
 <replace>
@@ -70,19 +96,39 @@ steep 3 minutes
 <with>
 steep 7 minutes
 </with>
-
-Also state that the cup should be prewarmed.
 ```
 
-- Each tag stands alone on its line, and `<with>` comes right after `</replace>`.
-- The passage must occur exactly once in the skill, character for character. Otherwise that block is skipped and the rest still applies.
+- Each tag stands alone on its line, not indented, and `<with>` comes right after `</replace>`.
+- The passage must occur exactly once in the skill, character for character. It may span lines.
 - Leave `<with>` empty to remove the passage.
+- A file can hold several blocks, applied in order, and text to add around them.
 
-An edited patch applies from your next message. `/skill-patch` lists your patches and whether each applied.
+An edited patch applies from your next message. The agent does not read a skill again by itself, so ask it to if it has already read the old text.
+
+## See whether it worked
+
+`/skill-patch` lists the patches of every skill kmet has loaded:
+
+```text
+brainstorming: applied
+  /home/you/.kmet/agent/skill-patches/superpowers/brainstorming.md
+tea-guide: incomplete, found 0 times, block skipped: "steep 3 minutes"
+  /home/you/.kmet/agent/skill-patches/tea-guide.md
+```
+
+| Status | Meaning |
+| --- | --- |
+| `applied` | the whole patch is in the skill |
+| `incomplete` | a passage was not found exactly once; that block is skipped and the rest applies |
+| `invalid` | the file has a mistake, such as a tag that is not closed; none of it applies |
+
+A patch that is not in the list has the wrong path, or its skill is not installed.
+
+**Run `/skill-patch` after you upgrade a skill.** An upgrade can reword a passage you replace, and nothing else tells you that the block is now skipped.
 
 ## Ready-made set: `policy-mechanism`
 
-[`examples/policy-mechanism/`](examples/policy-mechanism/) makes Superpowers keep policy (business decisions that someone will want to change) apart from mechanism (the stable code that carries them out). The distinction comes from Arne Brasseur's article [Improve your code by separating mechanism from policy](https://lambdaisland.com/blog/2022-03-10-mechanism-vs-policy).
+[`examples/policy-mechanism/`](examples/policy-mechanism/) makes [Superpowers](https://github.com/obra/superpowers) keep policy (business decisions that someone will want to change) apart from mechanism (the stable code that carries them out). The distinction comes from Arne Brasseur's article [Improve your code by separating mechanism from policy](https://lambdaisland.com/blog/2022-03-10-mechanism-vs-policy).
 
 | When | File | What it does |
 | --- | --- | --- |
@@ -93,38 +139,58 @@ An edited patch applies from your next message. `/skill-patch` lists your patche
 | Review | the same file | adds: the reviewer checks each decision, and whoever fixes a finding loads `separating-policy` |
 | Any time | the `separating-policy` skill | how to split policy from mechanism in code that already mixes them, such as a shared function with a flag for one caller |
 
-`subagent-driven-development.md` does the same as `executing-plans.md` for work done by subagents. kmet has none yet, so it is of no use there for now.
+The set also has `subagent-driven-development.md`, the counterpart of `executing-plans.md` for work done by subagents. kmet v0.6.4 has no subagents, so it does nothing useful there yet.
 
-The set is not active until you add it. With Superpowers and this extension installed, link it from kmet's checkout:
+The set is not active until you add it. It needs Superpowers (`kmet install git:github.com/obra/superpowers`). Then copy the set from kmet's checkout of this repository:
 
 ```sh
-set=~/.kmet/agent/git/github.com/humorless/kmet-skill-patch/examples/policy-mechanism
+cd ~/.kmet/agent/git/github.com/humorless/kmet-skill-patch/examples/policy-mechanism
 mkdir -p ~/.kmet/agent/skill-patches ~/.kmet/agent/skills
-ln -s "$set/skill-patches/superpowers" ~/.kmet/agent/skill-patches/superpowers
-ln -s "$set/skills/separating-policy" ~/.kmet/agent/skills/separating-policy
+cp -Rn skill-patches/. ~/.kmet/agent/skill-patches/
+cp -Rn skills/. ~/.kmet/agent/skills/
 ```
 
-To change the patches, copy them instead of linking: `kmet update` resets the checkout. To stop using the set, delete the two links.
+The copies are yours to change, and `-n` keeps any file you already have. To stop using the set, delete them.
 
-The patches apply to Superpowers 7.1.0. They are the same files as in skill-patch, where a [small check](https://github.com/humorless/skill-patch/blob/main/trials/policy/RESULTS.md) in Claude Code showed their effect. That check has not been repeated in kmet.
+The patches apply to Superpowers 7.1.0 and are the same files as in skill-patch.
+
+In a [small trial](trials/policy/README.md) with kmet v0.6.4 and DeepSeek V4.1 Flash, an agent whose plan did not say how often to retry asked for the limit in 5 of 5 answers with the set, and made one up in 5 of 5 without it.
 
 ## How it works
 
-kmet has no event for a skill load. So before each run, the extension writes a patched copy to `~/.kmet/agent/skill-patch-copies/` and points kmet's skill registry at it. Copies that go unused for a week are deleted. The reasons are in [`docs/decisions.md`](docs/decisions.md).
+kmet has no event for a skill load. So before each run, the extension writes a patched copy of each skill that has a patch to `~/.kmet/agent/skill-patch-copies/`, and points kmet at the copy. The copy names the skill's original directory, so that references to its other files still work. Copies that go unused for a week are deleted.
+
+The reasons are in [`docs/decisions.md`](docs/decisions.md).
 
 ## Limits
 
-- No effect with `--print`, where kmet loads no skills ([kmet-agent#31](https://github.com/kmetia/kmet-agent/issues/31)).
+- **A project's patches change what your skills say.** Before you start kmet in a repository you cloned, read its `.kmet/skill-patches/`, as you would its `AGENTS.md`. kmet does not ask whether you trust a project. A patch is text only and never runs anything itself.
+- Only the skill's own `SKILL.md` is patched, not other files it ships, such as prompt templates or scripts.
+- A patch cannot change when a skill triggers (its `description`).
+- With `--print`, kmet v0.6.4 loads no skills, so no patch applies ([kmet-agent#31](https://github.com/kmetia/kmet-agent/issues/31)).
 - Jolt is untested and not supported.
-- It uses kmet's internal registry, so a kmet release before 1.0 may break it.
+- It uses kmet's internal registry, which may change in any release before 1.0.
+
+## Differences from the Claude Code version
+
+| | Claude Code | kmet |
+| --- | --- | --- |
+| Patches live in | `~/.claude/`, `<project>/.claude/` | `~/.kmet/agent/`, `<project>/.kmet/` |
+| A skipped block | shows a message when the skill loads | shows only in `/skill-patch` |
+| `/skill-patch` lists | your patch files, also of skills not loaded yet | patches whose skill kmet knows |
+| `/skill-patch add <set>` | copies a ready-made set | not available; copy it yourself |
+
+If you use both, one directory can serve both: link `~/.kmet/agent/skill-patches/superpowers` to `~/.claude/skill-patches/superpowers`.
 
 ## Development
 
 ```sh
-bb test
-bb e2e [kmet command]   # needs tmux; uses its own settings and a fake model
-bb lint
+bb test                 # unit tests
+bb e2e [kmet command]   # a real kmet in tmux, with its own settings and a fake model
+bb lint                 # needs clj-kondo and cljfmt
 ```
+
+To run kmet with your working copy, link `src/` as `~/.kmet/agent/extensions/skill-patch` instead of installing the package.
 
 ## License
 

@@ -1,0 +1,4 @@
+{:paths ["src" "test"]
+ :tasks {test {:requires ([clojure.test :as t] [notify.retry-test])
+               :task (let [{:keys [fail error]} (t/run-tests 'notify.retry-test)]
+                       (System/exit (min 1 (+ fail error))))}}}

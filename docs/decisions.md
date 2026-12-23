@@ -16,7 +16,7 @@ Reason: kmet has no skill load event. By its source, replacing once when the ext
 
 Before: The first version served the copy from memory, under a location that was no file, as kmet does for skills that extensions ship.
 Decision: Write the copy to `<agent dir>/skill-patch-copies/` and point the location there.
-Reason: kmet's `eval` does not pass its thread the resolver for such skills, so with `:eval-only` the model got "File not found" (`bb e2e`, kmet 94943ffb). A file works with every reader, `cat` included.
+Reason: kmet's `eval` does not pass its thread the resolver for such skills, so with `:eval-only` the model got "File not found" (`bb e2e`, kmet 94943ffb), which is reported as [kmet-agent#32](https://github.com/kmetia/kmet-agent/issues/32). A file works with every reader, `cat` included.
 
 ## 2026-12-24 — Delete copies a week after their last use
 
@@ -35,3 +35,15 @@ Reason: A manifest should not claim what no test shows. Jolt can still load the 
 Before: The repository had no examples; skill-patch has two sets, `basics` and `policy-mechanism`.
 Decision: Copy `policy-mechanism` byte for byte, the `subagent-driven-development` patch included. Leave `basics` out.
 Reason: Identical files are easy to compare and keep in step with skill-patch. `basics` patches `/code-review` and `/init`, which are Claude Code's own skills.
+
+## 2026-12-24 — Do not patch a skill whose name is a path
+
+Before: The copy's path was built from the skill's name and package as they came.
+Decision: Skip a skill when either contains `/`, `\` or `:`, or is `.` or `..`. The skill itself still loads.
+Reason: The name comes from the skill's author, and kmet only warns about a bad one. A skill named `../../../../evil` made the extension try to write outside its own directory.
+
+## 2026-12-24 — A skipped block shows only in `/skill-patch`
+
+Before: skill-patch shows a message when a skill loads and a block of its patch is skipped.
+Decision: Show it only in `/skill-patch`, and tell the reader to run that after an upgrade.
+Reason: Patches are applied before every run, whether or not the skill is used, so a message each time would be noise. Showing it once per change is possible later.
