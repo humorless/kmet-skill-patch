@@ -1,0 +1,12 @@
+{:paths ["src" "test"]
+ :tasks
+ {test {:doc "Unit tests of the patch format"
+        :requires ([clojure.test :as t] [kmet-skill-patch.patch-test])
+        :task (let [{:keys [fail error]} (t/run-tests 'kmet-skill-patch.patch-test)]
+                (System/exit (min 1 (+ fail error))))}
+  e2e {:doc "Drive a real kmet in tmux against a fake model (args: kmet command)"
+       :requires ([e2e.run])
+       :task (apply e2e.run/-main *command-line-args*)}
+  lint {:doc "clj-kondo and cljfmt"
+        :task (do (shell "clj-kondo --lint src test")
+                  (shell "cljfmt check src test bb.edn"))}}}

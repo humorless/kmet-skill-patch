@@ -1,0 +1,19 @@
+# Decisions
+
+## 2026-12-24 — A separate extension that shares only the patch format
+
+Before: skill-patch is a Claude Code plugin in TypeScript.
+Decision: A kmet extension in Clojure, in its own repository. `patch.clj` is a port of `patch.ts`; patch files are the same for both.
+Reason: A kmet extension is a Clojure namespace with a `srce` plugin. Nothing but the format can be shared.
+
+## 2026-12-24 — Replace the skill in the registry, before each use
+
+Before: skill-patch rewrites the text on Claude Code's `skill.prompt` event.
+Decision: Register a patched copy under the skill's name, in `on-input` and `on-before-agent-start`, and correct the `<location>` in the run's system prompt.
+Reason: kmet has no skill load event. By its source, replacing once when the extension loads cannot survive `/reload`, which loads extensions first and then empties the registry. Doing it before each use also makes an edited patch apply on the next message. `bb e2e` covers both.
+
+## 2026-12-24 — The copy is a file
+
+Before: The first version served the copy from memory, under a location that was no file, as kmet does for skills that extensions ship.
+Decision: Write the copy to `<agent dir>/skill-patch-copies/` and point the location there.
+Reason: kmet's `eval` does not pass its thread the resolver for such skills, so with `:eval-only` the model got "File not found" (`bb e2e`, kmet 94943ffb). A file works with every reader, `cat` included.
