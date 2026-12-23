@@ -28,7 +28,7 @@ The next time the agent loads `executing-plans`, it reads your version. The [`po
 
 ## Install
 
-Needs kmet v0.6.3 or newer, on Babashka.
+Needs kmet v0.6.4 or newer, on Babashka. v0.6.4 is the version it was tested with.
 
 ```sh
 kmet install git:github.com/humorless/kmet-skill-patch//src
