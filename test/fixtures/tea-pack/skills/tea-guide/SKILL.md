@@ -1,6 +1,6 @@
 ---
 name: tea-guide
-description: How to make tea.
+description: How to make tea. Steep 3 minutes.
 ---
 
 # Tea guide
