@@ -74,7 +74,8 @@
       (llm/text-of (last (:messages request))))))
 
 (defn steeps? [text minutes]
-  (and (str/includes? text (str "Steep " minutes " minutes."))
+  ;; the description says "Steep 3 minutes." too, but not the rest
+  (and (str/includes? text (str "Steep " minutes " minutes. See cups.md"))
        (= (not= 3 minutes) (str/includes? text "Prewarm the cup."))
        ;; a patched copy says where the skill's other files are
        (or (= 3 minutes) (str/includes? text "tea-pack/skills/tea-guide"))))
@@ -84,9 +85,16 @@
     (check label ok?)
     (when-not ok? (println "    got:" (pr-str text)))))
 
+(defn original-description?
+  "Whether the last request's system prompt lists the skill as its author did."
+  []
+  (str/includes? (llm/text-of (first (:messages (last @requests))))
+                 "<description>How to make tea. Steep 3 minutes.</description>"))
+
 (defn check-both [label minutes]
   (check-steeps (str label ": the model reads it") (ask! "READ-SKILL" "tool") minutes)
-  (check-steeps (str label ": /skill:tea-guide") (ask! "/skill:tea-guide hi" "user") minutes))
+  (check-steeps (str label ": /skill:tea-guide") (ask! "/skill:tea-guide hi" "user") minutes)
+  (check (str label ": <available_skills> has the original description") (original-description?)))
 
 (defn unused-copy!
   "A copy that some project last used a month ago."

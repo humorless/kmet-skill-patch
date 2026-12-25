@@ -1,8 +1,13 @@
 {:paths ["src" "test"]
  :tasks
  {test {:doc "Unit tests"
-        :requires ([clojure.test :as t] [kmet-skill-patch.copies-test] [kmet-skill-patch.patch-test])
-        :task (let [{:keys [fail error]} (t/run-tests 'kmet-skill-patch.copies-test 'kmet-skill-patch.patch-test)]
+        :requires ([clojure.test :as t]
+                   [kmet-skill-patch.copies-test]
+                   [kmet-skill-patch.document-test]
+                   [kmet-skill-patch.patch-test])
+        :task (let [{:keys [fail error]} (t/run-tests 'kmet-skill-patch.copies-test
+                                                      'kmet-skill-patch.document-test
+                                                      'kmet-skill-patch.patch-test)]
                 (System/exit (min 1 (+ fail error))))}
   e2e {:doc "Drive a real kmet in tmux against a fake model (args: kmet command)"
        :requires ([e2e.run])

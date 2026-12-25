@@ -99,7 +99,7 @@ steep 7 minutes
 ```
 
 - Each tag stands alone on its line, not indented, and `<with>` comes right after `</replace>`.
-- The passage must occur exactly once in the skill, character for character. It may span lines.
+- The passage must occur exactly once in the skill's text below its frontmatter, character for character. It may span lines.
 - Leave `<with>` empty to remove the passage.
 - A file can hold several blocks, applied in order, and text to add around them.
 
@@ -166,7 +166,7 @@ The reasons are in [`docs/decisions.md`](docs/decisions.md).
 
 - **A project's patches change what your skills say.** Before you start kmet in a repository you cloned, read its `.kmet/skill-patches/`, as you would its `AGENTS.md`. kmet does not ask whether you trust a project. A patch is text only and never runs anything itself.
 - Only the skill's own `SKILL.md` is patched, not other files it ships, such as prompt templates or scripts.
-- A patch cannot change when a skill triggers (its `description`).
+- A patch cannot change when a skill triggers (its `description`). It matches only the text below the frontmatter, so a passage that occurs only in the `description` is reported as `found 0 times`.
 - With `--print`, kmet v0.6.4 loads no skills, so no patch applies ([kmet-agent#31](https://github.com/kmetia/kmet-agent/issues/31)).
 - Jolt is untested and not supported.
 - It uses kmet's internal registry, which may change in any release before 1.0.

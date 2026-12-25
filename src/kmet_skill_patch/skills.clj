@@ -9,10 +9,10 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kmet-skill-patch.copies :as copies]
+            [kmet-skill-patch.document :as document]
             [kmet-skill-patch.patch :as patch]
             [kmet.app.config :as cfg]
-            [kmet.app.registry :as registry]
-            [kmet.app.yaml :as yaml]))
+            [kmet.app.registry :as registry]))
 
 (def ^:private tag :kmet/skill)
 (def ^:private owner [:app :extensions "skill-patch"])
@@ -51,21 +51,6 @@
           :when (and path (fs/regular-file? path))]
       (str path))))
 
-(defn- apply-file [{:keys [text] :as acc} file]
-  (let [{:keys [error] :as parsed} (try (patch/parse-patch (slurp file))
-                                        (catch Exception _ {:error "cannot be read"}))
-        {patched :text :keys [misses]} (when-not error (patch/apply-patch text parsed))
-        detail (cond
-                 error (str "not applied, " error)
-                 (seq misses) (str/join "; " (for [{:keys [count passage]} misses]
-                                               (str "found " count " times, block skipped: \""
-                                                    passage "\""))))]
-    (-> acc
-        (assoc :text (or patched text))
-        (update :results conj {:file file
-                               :status (cond error :invalid detail :incomplete :else :applied)
-                               :detail detail}))))
-
 (defn- copies-dir []
   (fs/path (cfg/get-agent-dir) "skill-patch-copies"))
 
@@ -76,28 +61,17 @@
                 (str/replace (str (fs/cwd)) #"[^A-Za-z0-9.]+" "-")
                 (or (package-of skill) "_") (:name skill) "SKILL.md")))
 
-(defn- with-directory-note
-  "RAW with its original directory named: the model reads it from another one."
-  [raw {:keys [base-dir]}]
-  (let [{:keys [body]} (yaml/parse-frontmatter raw)]
-    (if (and base-dir (str/ends-with? raw body))
-      (str (subs raw 0 (- (count raw) (count body)))
-           "\nThis skill's directory is " base-dir
-           ". Its relative references are relative to that directory.\n\n"
-           (str/triml body))
-      raw)))
-
 (defn- patched-skill
   "ORIGINAL with FILES applied, as the registry should hold it."
   [original original-owner files]
   (let [source (if-let [path (:file-path original)] (slurp path) (:raw original))
-        {:keys [text results]} (reduce apply-file {:text source :results []} files)
-        copy (copy-path original)]
-    (copies/write! copy (with-directory-note text original))
+        {:keys [raw body copy results]} (document/patched source files (:base-dir original))
+        path (copy-path original)]
+    (copies/write! path copy)
     (assoc original
-           :raw text
-           :body (:body (yaml/parse-frontmatter text))
-           :location copy
+           :raw raw
+           :body body
+           :location path
            ::original original
            ::owner original-owner
            ::results results)))

@@ -47,3 +47,9 @@ Reason: The name comes from the skill's author, and kmet only warns about a bad 
 Before: skill-patch shows a message when a skill loads and a block of its patch is skipped.
 Decision: Show it only in `/skill-patch`, and tell the reader to run that after an upgrade.
 Reason: Patches are applied before every run, whether or not the skill is used, so a message each time would be noise. Showing it once per change is possible later.
+
+## 2026-12-25 — Patches see only the text below the frontmatter
+
+Before: A patch was applied to the whole `SKILL.md`. A passage found only in `description` was reported as `applied`, though the skill's trigger did not change. One found in both the `description` and the body counted as 2, so its block was skipped.
+Decision: `document.clj` splits the frontmatter off where kmet does, applies the patches to the body, and puts the frontmatter back unchanged. The note naming the original directory goes between the two.
+Reason: Claude Code's version sees no frontmatter, and the same patch file should give the same result in both. The split is our own because kmet's `parse-frontmatter` trims the body, so its length does not tell where the body starts. Relying on that left the note out whenever the patched text ended in a newline. The namespace does not need kmet, so `bb test` covers it.
